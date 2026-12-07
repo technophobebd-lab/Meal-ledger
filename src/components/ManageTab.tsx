@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MonthData, AppSettings, SyncLogEntry } from '../types';
-import { calculateMonthStats, validateBackupSchema } from '../utils/storage';
+import { calculateMonthStats, validateBackupSchema, getTodayDateISO, formatDateDDMMYY } from '../utils/storage';
 import { APPS_SCRIPT_TEMPLATE } from '../utils/sync';
 import { APP_VERSION, GITHUB_OWNER, GITHUB_REPO, ReleaseInfo } from '../config';
 import {
@@ -89,7 +89,7 @@ export const ManageTab: React.FC<ManageTabProps> = ({
 
   const handleSaveJsonBackup = async () => {
     const dataStr = JSON.stringify(months, null, 2);
-    const fileName = `ApartmentMealLedger_Backup_${new Date().toISOString().split('T')[0]}.json`;
+    const fileName = `ApartmentMealLedger_Backup_${formatDateDDMMYY(getTodayDateISO())}.json`;
 
     try {
       const savedFile = await Filesystem.writeFile({
@@ -130,7 +130,7 @@ export const ManageTab: React.FC<ManageTabProps> = ({
     });
 
     const csvStr = csvRows.join('\n');
-    const fileName = `ApartmentMealLedger_Summary_${new Date().toISOString().split('T')[0]}.csv`;
+    const fileName = `ApartmentMealLedger_Summary_${formatDateDDMMYY(getTodayDateISO())}.csv`;
 
     try {
       const savedFile = await Filesystem.writeFile({

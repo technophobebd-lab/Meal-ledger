@@ -394,8 +394,16 @@
     visibility: visible;
   }
 
+  .absolute {
+    position: absolute;
+  }
+
   .fixed {
     position: fixed;
+  }
+
+  .relative {
+    position: relative;
   }
 
   .static {
@@ -520,6 +528,10 @@
 
   .h-10 {
     height: calc(var(--spacing) * 10);
+  }
+
+  .h-full {
+    height: 100%;
   }
 
   .max-h-\[85dvh\] {
@@ -1137,6 +1149,10 @@
     accent-color: #166534;
   }
 
+  .opacity-0 {
+    opacity: 0;
+  }
+
   .opacity-40 {
     opacity: .4;
   }
@@ -1176,6 +1192,15 @@
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+
+  .focus-within\:ring-2:focus-within {
+    --tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+
+  .focus-within\:ring-\[\#166534\]:focus-within {
+    --tw-ring-color: #166534;
   }
 
   @media (hover: hover) {
@@ -1264,6 +1289,10 @@
 
     .sm\:w-auto {
       width: auto;
+    }
+
+    .sm\:min-w-\[160px\] {
+      min-width: 160px;
     }
 
     .sm\:flex-initial {

@@ -11684,6 +11684,24 @@ function normalizeMemberName(name, id) {
 	if (/^nabi$/i.test(cleaned) || id === "m4" && /^nabi$/i.test(cleaned)) return "Nurunnabi (Acc)";
 	return cleaned;
 }
+function getTodayDateISO() {
+	const now = /* @__PURE__ */ new Date();
+	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+function formatDateDDMMYY(dateStr) {
+	if (!dateStr) return "";
+	const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+	if (match) {
+		const [, yyyy, mm, dd] = match;
+		return `${dd}-${mm}-${yyyy.slice(-2)}`;
+	}
+	const dt = new Date(dateStr);
+	if (isNaN(dt.getTime())) return dateStr;
+	return `${String(dt.getDate()).padStart(2, "0")}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getFullYear()).slice(-2)}`;
+}
+function formatDateTimeDDMMYY(dateInput = /* @__PURE__ */ new Date()) {
+	return `${String(dateInput.getDate()).padStart(2, "0")}-${String(dateInput.getMonth() + 1).padStart(2, "0")}-${String(dateInput.getFullYear()).slice(-2)} ${String(dateInput.getHours()).padStart(2, "0")}:${String(dateInput.getMinutes()).padStart(2, "0")}`;
+}
 function getInitialMonthId() {
 	const now = /* @__PURE__ */ new Date();
 	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -11941,7 +11959,7 @@ async function uploadAuditQueueToSheet(settings, queue, months) {
 	};
 	const logsToSend = queue.length > 0 ? queue : [{
 		id: "ping_" + Date.now(),
-		timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+		timestamp: formatDateTimeDDMMYY(/* @__PURE__ */ new Date()),
 		monthId: months[0]?.monthId || "",
 		monthName: months[0]?.monthName || "",
 		actor: settings.actorName || "Member",
@@ -13499,7 +13517,8 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 	const [isModalOpen, setIsModalOpen] = (0, import_react.useState)(false);
 	const [editingId, setEditingId] = (0, import_react.useState)(null);
 	const [selectedBazar, setSelectedBazar] = (0, import_react.useState)(null);
-	const todayStr = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
+	const dateInputRef = (0, import_react.useRef)(null);
+	const todayStr = getTodayDateISO();
 	const [date, setDate] = (0, import_react.useState)(todayStr);
 	const [itemsDesc, setItemsDesc] = (0, import_react.useState)("");
 	const [category, setCategory] = (0, import_react.useState)(CATEGORIES[0]);
@@ -13553,8 +13572,8 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 				actionType: "EDIT",
 				entityId: editingId,
 				summary: `Edited Bazar: ${itemsDesc.trim()}`,
-				previousValue: oldItem ? `${oldItem.date} · ${oldItem.items} (${oldItem.category}) · ৳${oldItem.amount} · ${getMemberName(oldItem.boughtById)} [${oldItem.paidFrom}]` : void 0,
-				newValue: `${date} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
+				previousValue: oldItem ? `${formatDateDDMMYY(oldItem.date)} · ${oldItem.items} (${oldItem.category}) · ৳${oldItem.amount} · ${getMemberName(oldItem.boughtById)} [${oldItem.paidFrom}]` : void 0,
+				newValue: `${formatDateDDMMYY(date)} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
 				amount
 			});
 		} else {
@@ -13571,7 +13590,7 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 				actionType: "CREATE",
 				entityId: newId,
 				summary: `Added Bazar: ${itemsDesc.trim()}`,
-				newValue: `${date} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
+				newValue: `${formatDateDDMMYY(date)} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
 				amount
 			});
 		}
@@ -13589,7 +13608,7 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 					actionType: "DELETE",
 					entityId: item.id,
 					summary: `Deleted Bazar: ${item.items}`,
-					previousValue: `${item.date} · ${item.items} (${item.category}) · ৳${item.amount} · ${buyerName}`,
+					previousValue: `${formatDateDDMMYY(item.date)} · ${item.items} (${item.category}) · ৳${item.amount} · ${buyerName}`,
 					newValue: "DELETED (Preserved in Audit Log)",
 					amount: item.amount
 				});
@@ -13599,17 +13618,6 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 	};
 	const getShortName = (fullName) => {
 		return fullName.replace(/^Engr\.\s+/i, "Engr. ").split(" ")[0] || fullName;
-	};
-	const formatShortDate = (dateStr) => {
-		try {
-			const [y, m, d] = dateStr.split("-").map(Number);
-			return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString("en-US", {
-				month: "short",
-				day: "2-digit"
-			});
-		} catch {
-			return dateStr;
-		}
 	};
 	const totalBazar = month.bazarItems.reduce((sum, b) => sum + b.amount, 0);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -13662,7 +13670,7 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 					children: month.bazarItems.map((b) => {
 						const fullName = getMemberName(b.boughtById);
 						const shortName = getShortName(fullName);
-						const shortDate = formatShortDate(b.date);
+						const formattedDate = formatDateDDMMYY(b.date);
 						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
 							onClick: () => syncModalState(false, b),
@@ -13683,7 +13691,7 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 									children: [
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											className: "font-mono-nums shrink-0",
-											children: shortDate
+											children: formattedDate
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											"aria-hidden": "true",
@@ -13742,7 +13750,7 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 										children: "Date"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 										className: "text-sm font-mono-nums font-semibold text-[#1F1915] mt-0.5",
-										children: selectedBazar.date
+										children: formatDateDDMMYY(selectedBazar.date)
 									})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-xs font-semibold text-[#6E6256]",
 										children: "Category"
@@ -13819,17 +13827,36 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 									className: "space-y-1",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
 										className: "text-xs font-semibold text-[#6E6256] flex items-center gap-1.5",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5" }), " Date"]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-										type: "date",
-										value: date,
-										onChange: (e) => setDate(e.target.value),
-										onFocus: (e) => e.target.scrollIntoView({
-											block: "center",
-											behavior: "smooth"
-										}),
-										className: "w-full min-h-[44px] px-3.5 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl text-[#1F1915] font-mono-nums focus:outline-none focus:ring-2 focus:ring-[#166534]",
-										required: true
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5" }), " Date (dd-mm-yy)"]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "relative w-full min-h-[44px] px-3.5 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl flex items-center justify-between text-[#1F1915] font-mono-nums focus-within:ring-2 focus-within:ring-[#166534] cursor-pointer",
+										onClick: () => {
+											try {
+												dateInputRef.current?.showPicker?.();
+											} catch {}
+										},
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-sm font-semibold",
+												children: formatDateDDMMYY(date)
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-4 h-4 text-[#6E6256] shrink-0" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												ref: dateInputRef,
+												type: "date",
+												value: date,
+												onChange: (e) => {
+													if (e.target.value) setDate(e.target.value);
+												},
+												onFocus: (e) => e.target.scrollIntoView({
+													block: "center",
+													behavior: "smooth"
+												}),
+												className: "absolute inset-0 w-full h-full opacity-0 cursor-pointer",
+												"aria-label": "Purchase Date",
+												required: true
+											})
+										]
 									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -13930,7 +13957,8 @@ var BazarTab = ({ month, onUpdateBazar, onModalOpenChange, onConfirm }) => {
 };
 // src/components/MealsTab.tsx
 var MealsTab = ({ month, onUpdateDailyMeals }) => {
-	const [selectedDate, setSelectedDate] = (0, import_react.useState)(() => (/* @__PURE__ */ new Date()).toISOString().split("T")[0]);
+	const [selectedDate, setSelectedDate] = (0, import_react.useState)(() => getTodayDateISO());
+	const dateInputRef = (0, import_react.useRef)(null);
 	const handleDateChange = (days) => {
 		const [y, m, d] = selectedDate.split("-").map(Number);
 		const dt = new Date(y, (m || 1) - 1, (d || 1) + days);
@@ -13978,7 +14006,7 @@ var MealsTab = ({ month, onUpdateDailyMeals }) => {
 		onUpdateDailyMeals([...filtered, newRecord], {
 			actionType: "MEAL_UPDATE",
 			entityId: `${selectedDate}_${memberId}`,
-			summary: `${memberName} ${mealType} on ${selectedDate}`,
+			summary: `${memberName} ${mealType} on ${formatDateDDMMYY(selectedDate)}`,
 			previousValue: `L:${prevEntry.lunch}, D:${prevEntry.dinner}`,
 			newValue: `L:${updatedMeals[memberId].lunch}, D:${updatedMeals[memberId].dinner}`
 		});
@@ -13998,7 +14026,7 @@ var MealsTab = ({ month, onUpdateDailyMeals }) => {
 		onUpdateDailyMeals([...month.dailyMeals.filter((r) => r.date !== selectedDate), newRecord], {
 			actionType: "MEAL_UPDATE",
 			entityId: `${selectedDate}_all_1l1d`,
-			summary: `Marked All 1L + 1D on ${selectedDate}`,
+			summary: `Marked All 1L + 1D on ${formatDateDDMMYY(selectedDate)}`,
 			newValue: `${month.members.length} members set to 1L + 1D`
 		});
 	};
@@ -14017,7 +14045,7 @@ var MealsTab = ({ month, onUpdateDailyMeals }) => {
 		onUpdateDailyMeals([...month.dailyMeals.filter((r) => r.date !== selectedDate), newRecord], {
 			actionType: "MEAL_UPDATE",
 			entityId: `${selectedDate}_clear`,
-			summary: `Cleared meals on ${selectedDate}`,
+			summary: `Cleared meals on ${formatDateDDMMYY(selectedDate)}`,
 			newValue: "All members set to 0L + 0D"
 		});
 	};
@@ -14045,11 +14073,27 @@ var MealsTab = ({ month, onUpdateDailyMeals }) => {
 								"aria-label": "Previous Day",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "w-4 h-4" })
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "date",
-								value: selectedDate,
-								onChange: (e) => setSelectedDate(e.target.value),
-								className: "min-h-[44px] px-3 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl text-sm font-bold font-mono-nums text-[#1F1915] focus:outline-none focus:ring-2 focus:ring-[#166534] flex-1 sm:flex-initial"
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "relative min-h-[44px] px-3 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl flex items-center justify-between gap-2 text-sm font-bold font-mono-nums text-[#1F1915] focus-within:ring-2 focus-within:ring-[#166534] flex-1 sm:min-w-[160px] sm:flex-initial cursor-pointer",
+								onClick: () => {
+									try {
+										dateInputRef.current?.showPicker?.();
+									} catch {}
+								},
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatDateDDMMYY(selectedDate) }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-4 h-4 text-[#6E6256] shrink-0" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										ref: dateInputRef,
+										type: "date",
+										value: selectedDate,
+										onChange: (e) => {
+											if (e.target.value) setSelectedDate(e.target.value);
+										},
+										"aria-label": "Select Meal Date",
+										className: "absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+									})
+								]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
@@ -15304,10 +15348,10 @@ var Encoding;
 	Encoding["UTF16"] = "utf16";
 })(Encoding || (Encoding = {}));
 // node_modules/@capacitor/filesystem/dist/esm/index.js
-var Filesystem = registerPlugin("Filesystem", { web: () => __vitePreload(() => import("./web-kRz9MW7P.js").then((m) => new m.FilesystemWeb()), [], import.meta.url) });
+var Filesystem = registerPlugin("Filesystem", { web: () => __vitePreload(() => import("./web-BRV6MKZc.js").then((m) => new m.FilesystemWeb()), [], import.meta.url) });
 f();
 // node_modules/@capacitor/share/dist/esm/index.js
-var Share = registerPlugin("Share", { web: () => __vitePreload(() => import("./web-BEdn9JTk.js").then((m) => new m.ShareWeb()), [], import.meta.url) });
+var Share = registerPlugin("Share", { web: () => __vitePreload(() => import("./web-S75Y3QFV.js").then((m) => new m.ShareWeb()), [], import.meta.url) });
 // src/components/ManageTab.tsx
 var ManageTab = ({ months, onRestoreMonths, settings, onUpdateSettings, pendingQueue, isOnline, isSyncing, onUploadSheet, lastSyncMessage, releaseInfo, onCheckRelease, onNotify }) => {
 	const [draftSettings, setDraftSettings] = (0, import_react.useState)(settings);
@@ -15342,7 +15386,7 @@ var ManageTab = ({ months, onRestoreMonths, settings, onUpdateSettings, pendingQ
 	};
 	const handleSaveJsonBackup = async () => {
 		const dataStr = JSON.stringify(months, null, 2);
-		const fileName = `ApartmentMealLedger_Backup_${(/* @__PURE__ */ new Date()).toISOString().split("T")[0]}.json`;
+		const fileName = `ApartmentMealLedger_Backup_${formatDateDDMMYY(getTodayDateISO())}.json`;
 		try {
 			const savedFile = await Filesystem.writeFile({
 				path: fileName,
@@ -15375,7 +15419,7 @@ var ManageTab = ({ months, onRestoreMonths, settings, onUpdateSettings, pendingQ
 			});
 		});
 		const csvStr = csvRows.join("\n");
-		const fileName = `ApartmentMealLedger_Summary_${(/* @__PURE__ */ new Date()).toISOString().split("T")[0]}.csv`;
+		const fileName = `ApartmentMealLedger_Summary_${formatDateDDMMYY(getTodayDateISO())}.csv`;
 		try {
 			const savedFile = await Filesystem.writeFile({
 				path: fileName,
@@ -15829,7 +15873,7 @@ function App() {
 		if (!audit || !settings.syncUrl.trim()) return;
 		const entry = {
 			id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-			timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+			timestamp: formatDateTimeDDMMYY(/* @__PURE__ */ new Date()),
 			monthId: currentMonth.monthId,
 			monthName: currentMonth.monthName,
 			actor: settings.actorName || "Member",

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { MonthData, DailyMealRecord, AuditActionType } from '../types';
-import { ChevronLeft, ChevronRight, CheckSquare, Utensils } from 'lucide-react';
+import { getTodayDateISO, formatDateDDMMYY } from '../utils/storage';
+import { ChevronLeft, ChevronRight, CheckSquare, Utensils, Calendar } from 'lucide-react';
 
 interface MealsTabProps {
   month: MonthData;
@@ -17,7 +18,8 @@ interface MealsTabProps {
 }
 
 export const MealsTab: React.FC<MealsTabProps> = ({ month, onUpdateDailyMeals }) => {
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(() => getTodayDateISO());
+  const dateInputRef = useRef<HTMLInputElement>(null);
 
   const handleDateChange = (days: number) => {
     const [y, m, d] = selectedDate.split('-').map(Number);
@@ -61,7 +63,7 @@ export const MealsTab: React.FC<MealsTabProps> = ({ month, onUpdateDailyMeals })
     onUpdateDailyMeals([...filtered, newRecord], {
       actionType: 'MEAL_UPDATE',
       entityId: `${selectedDate}_${memberId}`,
-      summary: `${memberName} ${mealType} on ${selectedDate}`,
+      summary: `${memberName} ${mealType} on ${formatDateDDMMYY(selectedDate)}`,
       previousValue: `L:${prevEntry.lunch}, D:${prevEntry.dinner}`,
       newValue: `L:${updatedMeals[memberId].lunch}, D:${updatedMeals[memberId].dinner}`,
     });
@@ -77,7 +79,7 @@ export const MealsTab: React.FC<MealsTabProps> = ({ month, onUpdateDailyMeals })
     onUpdateDailyMeals([...filtered, newRecord], {
       actionType: 'MEAL_UPDATE',
       entityId: `${selectedDate}_all_1l1d`,
-      summary: `Marked All 1L + 1D on ${selectedDate}`,
+      summary: `Marked All 1L + 1D on ${formatDateDDMMYY(selectedDate)}`,
       newValue: `${month.members.length} members set to 1L + 1D`,
     });
   };
@@ -92,7 +94,7 @@ export const MealsTab: React.FC<MealsTabProps> = ({ month, onUpdateDailyMeals })
     onUpdateDailyMeals([...filtered, newRecord], {
       actionType: 'MEAL_UPDATE',
       entityId: `${selectedDate}_clear`,
-      summary: `Cleared meals on ${selectedDate}`,
+      summary: `Cleared meals on ${formatDateDDMMYY(selectedDate)}`,
       newValue: 'All members set to 0L + 0D',
     });
   };
@@ -118,12 +120,29 @@ export const MealsTab: React.FC<MealsTabProps> = ({ month, onUpdateDailyMeals })
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="min-h-[44px] px-3 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl text-sm font-bold font-mono-nums text-[#1F1915] focus:outline-none focus:ring-2 focus:ring-[#166534] flex-1 sm:flex-initial"
-            />
+            <div
+              className="relative min-h-[44px] px-3 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl flex items-center justify-between gap-2 text-sm font-bold font-mono-nums text-[#1F1915] focus-within:ring-2 focus-within:ring-[#166534] flex-1 sm:min-w-[160px] sm:flex-initial cursor-pointer"
+              onClick={() => {
+                try {
+                  dateInputRef.current?.showPicker?.();
+                } catch {
+                  // ignore on browsers without showPicker
+                }
+              }}
+            >
+              <span>{formatDateDDMMYY(selectedDate)}</span>
+              <Calendar className="w-4 h-4 text-[#6E6256] shrink-0" />
+              <input
+                ref={dateInputRef}
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedDate(e.target.value);
+                }}
+                aria-label="Select Meal Date"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+            </div>
             <button
               type="button"
               onClick={() => handleDateChange(1)}

@@ -1,5 +1,5 @@
 import { AppSettings, MonthData, SyncLogEntry } from '../types';
-import { savePendingQueue } from './storage';
+import { savePendingQueue, formatDateTimeDDMMYY } from './storage';
 
 export interface SyncResult {
   ok: boolean;
@@ -73,7 +73,7 @@ export async function uploadAuditQueueToSheet(
       : [
           {
             id: 'ping_' + Date.now(),
-            timestamp: new Date().toISOString(),
+            timestamp: formatDateTimeDDMMYY(new Date()),
             monthId: months[0]?.monthId || '',
             monthName: months[0]?.monthName || '',
             actor: settings.actorName || 'Member',

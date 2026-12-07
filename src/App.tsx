@@ -15,6 +15,7 @@ import {
   loadPendingQueue,
   savePendingQueue,
   getNextMonthMeta,
+  formatDateTimeDDMMYY,
 } from './utils/storage';
 import { uploadAuditQueueToSheet } from './utils/sync';
 import { fetchLatestRelease, ReleaseInfo } from './config';
@@ -132,7 +133,7 @@ export default function App() {
       if (!audit || !settings.syncUrl.trim()) return;
       const entry: SyncLogEntry = {
         id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        timestamp: new Date().toISOString(),
+        timestamp: formatDateTimeDDMMYY(new Date()),
         monthId: currentMonth.monthId,
         monthName: currentMonth.monthName,
         actor: settings.actorName || 'Member',

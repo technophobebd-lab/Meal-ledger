@@ -25,6 +25,38 @@ function normalizeMemberName(name: string, id?: string): string {
   return cleaned;
 }
 
+export function getTodayDateISO(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function formatDateDDMMYY(dateStr: string): string {
+  if (!dateStr) return '';
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const [, yyyy, mm, dd] = match;
+    return `${dd}-${mm}-${yyyy.slice(-2)}`;
+  }
+  const dt = new Date(dateStr);
+  if (isNaN(dt.getTime())) return dateStr;
+  const dd = String(dt.getDate()).padStart(2, '0');
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const yy = String(dt.getFullYear()).slice(-2);
+  return `${dd}-${mm}-${yy}`;
+}
+
+export function formatDateTimeDDMMYY(dateInput: Date = new Date()): string {
+  const dd = String(dateInput.getDate()).padStart(2, '0');
+  const mm = String(dateInput.getMonth() + 1).padStart(2, '0');
+  const yy = String(dateInput.getFullYear()).slice(-2);
+  const hh = String(dateInput.getHours()).padStart(2, '0');
+  const min = String(dateInput.getMinutes()).padStart(2, '0');
+  return `${dd}-${mm}-${yy} ${hh}:${min}`;
+}
+
 export function getInitialMonthId(): string {
   const now = new Date();
   const year = now.getFullYear();

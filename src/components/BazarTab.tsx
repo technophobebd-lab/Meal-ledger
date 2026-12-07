@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { MonthData, BazarItem, AuditActionType } from '../types';
+import { getTodayDateISO, formatDateDDMMYY } from '../utils/storage';
 import { InlineCalculator } from './InlineCalculator';
 import { Plus, Trash2, Edit3, ShoppingBag, Calendar, User, CreditCard, ChevronRight } from 'lucide-react';
 
@@ -32,8 +33,9 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedBazar, setSelectedBazar] = useState<BazarItem | null>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayDateISO();
   const [date, setDate] = useState(todayStr);
   const [itemsDesc, setItemsDesc] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
@@ -92,9 +94,9 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
         entityId: editingId,
         summary: `Edited Bazar: ${itemsDesc.trim()}`,
         previousValue: oldItem
-          ? `${oldItem.date} · ${oldItem.items} (${oldItem.category}) · ৳${oldItem.amount} · ${getMemberName(oldItem.boughtById)} [${oldItem.paidFrom}]`
+          ? `${formatDateDDMMYY(oldItem.date)} · ${oldItem.items} (${oldItem.category}) · ৳${oldItem.amount} · ${getMemberName(oldItem.boughtById)} [${oldItem.paidFrom}]`
           : undefined,
-        newValue: `${date} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
+        newValue: `${formatDateDDMMYY(date)} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
         amount,
       });
     } else {
@@ -112,7 +114,7 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
         actionType: 'CREATE',
         entityId: newId,
         summary: `Added Bazar: ${itemsDesc.trim()}`,
-        newValue: `${date} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
+        newValue: `${formatDateDDMMYY(date)} · ${itemsDesc.trim()} (${category}) · ৳${amount} · ${buyerName} [${sourceLabel}]`,
         amount,
       });
     }
@@ -133,7 +135,7 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
             actionType: 'DELETE',
             entityId: item.id,
             summary: `Deleted Bazar: ${item.items}`,
-            previousValue: `${item.date} · ${item.items} (${item.category}) · ৳${item.amount} · ${buyerName}`,
+            previousValue: `${formatDateDDMMYY(item.date)} · ${item.items} (${item.category}) · ৳${item.amount} · ${buyerName}`,
             newValue: 'DELETED (Preserved in Audit Log)',
             amount: item.amount,
           }
@@ -145,16 +147,6 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
 
   const getShortName = (fullName: string) => {
     return fullName.replace(/^Engr\.\s+/i, 'Engr. ').split(' ')[0] || fullName;
-  };
-
-  const formatShortDate = (dateStr: string) => {
-    try {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const dt = new Date(y, (m || 1) - 1, d || 1);
-      return dt.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
-    } catch {
-      return dateStr;
-    }
   };
 
   const totalBazar = month.bazarItems.reduce((sum, b) => sum + b.amount, 0);
@@ -203,7 +195,7 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
             {month.bazarItems.map((b) => {
               const fullName = getMemberName(b.boughtById);
               const shortName = getShortName(fullName);
-              const shortDate = formatShortDate(b.date);
+              const formattedDate = formatDateDDMMYY(b.date);
               return (
                 <button
                   key={b.id}
@@ -224,7 +216,7 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
                   {/* Bottom Line: Unboxed Short Date · Category · Buyer First Name */}
                   <div className="flex items-center justify-between gap-2 w-full text-xs text-[#6E6256]">
                     <div className="flex items-center gap-1.5 min-w-0 truncate">
-                      <span className="font-mono-nums shrink-0">{shortDate}</span>
+                      <span className="font-mono-nums shrink-0">{formattedDate}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-medium text-[#1F1915] shrink-0">{b.category}</span>
                       <span aria-hidden="true">·</span>
@@ -265,7 +257,7 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <span className="text-xs font-semibold text-[#6E6256]">Date</span>
-                  <p className="text-sm font-mono-nums font-semibold text-[#1F1915] mt-0.5">{selectedBazar.date}</p>
+                  <p className="text-sm font-mono-nums font-semibold text-[#1F1915] mt-0.5">{formatDateDDMMYY(selectedBazar.date)}</p>
                 </div>
                 <div>
                   <span className="text-xs font-semibold text-[#6E6256]">Category</span>
@@ -338,16 +330,33 @@ export const BazarTab: React.FC<BazarTabProps> = ({ month, onUpdateBazar, onModa
               <div className="p-5 space-y-3.5 overflow-y-auto flex-1">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[#6E6256] flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5" /> Date
+                    <Calendar className="w-3.5 h-3.5" /> Date (dd-mm-yy)
                   </label>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    onFocus={(e) => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' })}
-                    className="w-full min-h-[44px] px-3.5 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl text-[#1F1915] font-mono-nums focus:outline-none focus:ring-2 focus:ring-[#166534]"
-                    required
-                  />
+                  <div
+                    className="relative w-full min-h-[44px] px-3.5 py-2 bg-[#FFFEFB] border border-[#DED5C8] rounded-xl flex items-center justify-between text-[#1F1915] font-mono-nums focus-within:ring-2 focus-within:ring-[#166534] cursor-pointer"
+                    onClick={() => {
+                      try {
+                        dateInputRef.current?.showPicker?.();
+                      } catch {
+                        // ignore on browsers without showPicker
+                      }
+                    }}
+                  >
+                    <span className="text-sm font-semibold">{formatDateDDMMYY(date)}</span>
+                    <Calendar className="w-4 h-4 text-[#6E6256] shrink-0" />
+                    <input
+                      ref={dateInputRef}
+                      type="date"
+                      value={date}
+                      onChange={(e) => {
+                        if (e.target.value) setDate(e.target.value);
+                      }}
+                      onFocus={(e) => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' })}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      aria-label="Purchase Date"
+                      required
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1">

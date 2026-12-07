@@ -1,0 +1,6 @@
+{
+  "name": "Apartment Meal Ledger",
+  "description": "Offline-first shared mess and apartment meal ledger for roommates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

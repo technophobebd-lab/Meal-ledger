@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@layer base {
+  :root, html {
+    color-scheme: light;
+    --bg-paper: #F7F3EC;
+    --surface-ivory: #FFFEFB;
+    --ink-primary: #1F1915;
+    --ink-muted: #6E6256;
+    --accent-sage: #166534;
+    --accent-due: #991B1B;
+  }
+
+  body {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Fraunces', serif;
+  }
+
+  .font-mono-nums {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+

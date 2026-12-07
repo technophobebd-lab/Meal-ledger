@@ -29,6 +29,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+          cache: 'gradle'
 
       - name: Set up Android SDK 35
         uses: android-actions/setup-android@v3
@@ -63,7 +64,11 @@ jobs:
           echo "is_tag=$IS_TAG" >> $GITHUB_OUTPUT
 
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/release-key.jks
+            if ! keytool -list -keystore android/app/release-key.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              echo "ERROR: Decoded release-key.jks is invalid or KEYSTORE_PASSWORD / KEY_ALIAS does not match."
+              exit 1
+            fi
             echo "has_signing=true" >> $GITHUB_OUTPUT
             echo "apk_path=android/app/build/outputs/apk/release/MealLedger-v${VERSION}.apk" >> $GITHUB_OUTPUT
           else
@@ -85,13 +90,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --no-daemon --stacktrace --console=plain
 
       - name: Build Debug Verification APK with Gradle
         if: steps.meta.outputs.has_signing == 'false'
         run: |
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon --stacktrace --console=plain
 
       - name: Verify & Normalize APK Filename
         id: apk
